@@ -3,6 +3,9 @@ import { AppNavbar } from './components/layout/AppNavbar';
 import { ComprehensivePracticePage } from './pages/ComprehensivePracticePage';
 import { LessonListPage } from './pages/LessonListPage';
 import { LessonPracticePage } from './pages/LessonPracticePage';
+import { PkHomePage } from './pages/PkHomePage';
+import { PkJoinRoomPage } from './pages/PkJoinRoomPage';
+import { PkMatchPage } from './pages/PkMatchPage';
 
 function CatalogLayout() {
   return (
@@ -19,11 +22,14 @@ export function App() {
       <Routes>
         <Route element={<CatalogLayout />}>
           <Route path="/" element={<LessonListPage />} />
+          <Route path="/pk" element={<PkHomePage />} />
           <Route path="/comprehensive" element={<ComprehensivePracticePage />} />
         </Route>
 
-        {/* Focused independent practice workspace */}
+        {/* Focused independent practice & PK arena workspaces */}
         <Route path="/lessons/:lessonId" element={<LessonPracticePage />} />
+        <Route path="/pk/join/:roomCode" element={<PkJoinRoomPage />} />
+        <Route path="/pk/match/:matchId" element={<PkMatchPage />} />
       </Routes>
     </BrowserRouter>
   );

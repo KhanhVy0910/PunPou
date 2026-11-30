@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
 import type { MultipleChoiceQuestion } from '../../types/grammar';
+import type { PublicPkQuestion } from '../../types/pk';
 
 interface MultipleChoiceQuestionCardProps {
-  question: MultipleChoiceQuestion;
+  question: MultipleChoiceQuestion | Extract<PublicPkQuestion, { type: 'multiple-choice' }>;
   selectedChoiceId: string | null;
   isChecked: boolean;
+  /** Optional server-revealed answer ID used in PK mode */
+  revealedCorrectChoiceId?: string | null;
   onSelectChoice: (choiceId: string) => void;
 }
 
@@ -13,12 +16,21 @@ export function MultipleChoiceQuestionCard({
   question,
   selectedChoiceId,
   isChecked,
+  revealedCorrectChoiceId,
   onSelectChoice,
 }: MultipleChoiceQuestionCardProps) {
   const [showFurigana, setShowFurigana] = useState(false);
 
+  const effectiveCorrectChoiceId =
+    revealedCorrectChoiceId !== undefined
+      ? revealedCorrectChoiceId
+      : 'correctChoiceId' in question
+        ? question.correctChoiceId
+        : null;
+
   const selectedChoice = question.choices.find((c) => c.id === selectedChoiceId);
-  const isCorrect = selectedChoiceId === question.correctChoiceId;
+  const isCorrect =
+    effectiveCorrectChoiceId !== null && selectedChoiceId === effectiveCorrectChoiceId;
 
   // Split around Japanese fullwidth blank （　　　） if present
   const blankToken = '（　　　）';
@@ -99,12 +111,13 @@ export function MultipleChoiceQuestionCard({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {question.choices.map((choice) => {
           const isSelected = selectedChoiceId === choice.id;
-          const isRightAnswer = choice.id === question.correctChoiceId;
+          const isRightAnswer =
+            effectiveCorrectChoiceId !== null && choice.id === effectiveCorrectChoiceId;
 
           let cardClass =
             'group flex items-center justify-between rounded-xl border p-4 text-left transition-all ';
 
-          if (isChecked) {
+          if (isChecked && effectiveCorrectChoiceId !== null) {
             if (isRightAnswer) {
               cardClass +=
                 'border-emerald-500 bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-500';
@@ -117,6 +130,8 @@ export function MultipleChoiceQuestionCard({
           } else if (isSelected) {
             cardClass +=
               'border-indigo-600 bg-indigo-50/80 text-indigo-950 ring-2 ring-indigo-600/20 shadow-xs cursor-pointer';
+          } else if (isChecked) {
+            cardClass += 'border-stone-200 bg-stone-50/70 text-stone-500';
           } else {
             cardClass +=
               'border-stone-200 bg-white text-stone-800 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer';
@@ -133,7 +148,7 @@ export function MultipleChoiceQuestionCard({
               <div className="flex items-center gap-3.5">
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-                    isChecked
+                    isChecked && effectiveCorrectChoiceId !== null
                       ? isRightAnswer
                         ? 'bg-emerald-600 text-white'
                         : isSelected
@@ -149,10 +164,10 @@ export function MultipleChoiceQuestionCard({
                 <span className="font-jp text-base font-medium sm:text-lg">{choice.text}</span>
               </div>
 
-              {isChecked && isRightAnswer && (
+              {isChecked && effectiveCorrectChoiceId !== null && isRightAnswer && (
                 <Check className="h-5 w-5 shrink-0 text-emerald-600" />
               )}
-              {isChecked && isSelected && !isRightAnswer && (
+              {isChecked && effectiveCorrectChoiceId !== null && isSelected && !isRightAnswer && (
                 <X className="h-5 w-5 shrink-0 text-rose-600" />
               )}
             </button>

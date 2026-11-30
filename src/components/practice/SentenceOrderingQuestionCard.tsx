@@ -1,11 +1,14 @@
 import { useState, type DragEvent } from 'react';
 import { Check, Eye, EyeOff, GripVertical, RotateCcw, Star, X } from 'lucide-react';
 import type { SentenceOrderingQuestion } from '../../types/grammar';
+import type { PublicPkQuestion } from '../../types/pk';
 
 interface SentenceOrderingQuestionCardProps {
-  question: SentenceOrderingQuestion;
+  question: SentenceOrderingQuestion | Extract<PublicPkQuestion, { type: 'sentence-ordering' }>;
   slotOrder: [string | null, string | null, string | null, string | null];
   isChecked: boolean;
+  /** Optional server-revealed order used in PK mode */
+  revealedCorrectOrder?: [string, string, string, string] | null;
   onChangeOrder: (next: [string | null, string | null, string | null, string | null]) => void;
 }
 
@@ -17,6 +20,7 @@ export function SentenceOrderingQuestionCard({
   question,
   slotOrder,
   isChecked,
+  revealedCorrectOrder,
   onChangeOrder,
 }: SentenceOrderingQuestionCardProps) {
   const [showFurigana, setShowFurigana] = useState(false);
@@ -107,9 +111,18 @@ export function SentenceOrderingQuestionCard({
     onChangeOrder(next);
   };
 
-  const starChunkId = question.correctOrder[question.starIndex];
-  const starChunk = chunkById[starChunkId];
-  const isAllCorrect = question.correctOrder.every((id, i) => slotOrder[i] === id);
+  const effectiveCorrectOrder: [string, string, string, string] | null =
+    revealedCorrectOrder !== undefined
+      ? revealedCorrectOrder
+      : 'correctOrder' in question
+        ? question.correctOrder
+        : null;
+
+  const starChunkId = effectiveCorrectOrder ? effectiveCorrectOrder[question.starIndex] : null;
+  const starChunk = starChunkId ? chunkById[starChunkId] : null;
+  const isAllCorrect =
+    effectiveCorrectOrder !== null &&
+    effectiveCorrectOrder.every((id, i) => slotOrder[i] === id);
 
   return (
     <div className="space-y-6">
@@ -166,20 +179,23 @@ export function SentenceOrderingQuestionCard({
               const chunkId = slotOrder[slotIdx];
               const chunk = chunkId ? chunkById[chunkId] : null;
               const isStar = slotIdx === question.starIndex;
-              const isSlotCorrect = isChecked && chunkId === question.correctOrder[slotIdx];
-              const isSlotWrong = isChecked && chunkId !== question.correctOrder[slotIdx];
+              const isRevealed = isChecked && effectiveCorrectOrder !== null;
+              const isSlotCorrect = isRevealed && chunkId === effectiveCorrectOrder[slotIdx];
+              const isSlotWrong = isRevealed && chunkId !== effectiveCorrectOrder[slotIdx];
               const isTargetActive = !isChecked && activeTargetSlot === slotIdx;
               const isDragHovered = !isChecked && dragOverSlot === slotIdx;
 
               let slotClass =
                 'relative inline-flex min-w-[5.5rem] items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-base font-medium transition-all select-none ';
 
-              if (isChecked) {
+              if (isRevealed) {
                 if (isSlotCorrect) {
                   slotClass += 'border-emerald-500 bg-emerald-50 text-emerald-900';
                 } else {
                   slotClass += 'border-rose-400 bg-rose-50 text-rose-900';
                 }
+              } else if (isChecked) {
+                slotClass += 'border-indigo-300 bg-indigo-50/70 text-stone-900';
               } else if (isDragHovered) {
                 slotClass += 'border-indigo-500 bg-indigo-100/80 text-indigo-900 scale-[1.02]';
               } else if (chunk) {
@@ -235,10 +251,10 @@ export function SentenceOrderingQuestionCard({
                     </span>
                   )}
 
-                  {isChecked && isSlotCorrect && (
+                  {isRevealed && isSlotCorrect && (
                     <Check className="h-4 w-4 shrink-0 text-emerald-600" />
                   )}
-                  {isChecked && isSlotWrong && (
+                  {isRevealed && isSlotWrong && (
                     <X className="h-4 w-4 shrink-0 text-rose-600" />
                   )}
                 </button>
@@ -277,7 +293,8 @@ export function SentenceOrderingQuestionCard({
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {question.chunks.map((chunk) => {
             const isUsed = usedChunkIds.has(chunk.id);
-            const isStarAnswer = isChecked && chunk.id === starChunkId;
+            const isStarAnswer =
+              isChecked && effectiveCorrectOrder !== null && chunk.id === starChunkId;
 
             let bankClass =
               'flex items-center justify-between rounded-xl border p-3.5 text-left transition-all ';
@@ -338,7 +355,7 @@ export function SentenceOrderingQuestionCard({
       </div>
 
       {/* Post-check Star Position & Correct Order Highlight */}
-      {isChecked && (
+      {isChecked && effectiveCorrectOrder !== null && (
         <div
           className={`rounded-xl border p-4 text-sm ${
             isAllCorrect
@@ -358,7 +375,7 @@ export function SentenceOrderingQuestionCard({
           {!isAllCorrect && (
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
               <span className="font-semibold text-stone-700">Thứ tự đúng:</span>
-              {question.correctOrder.map((cid, idx) => {
+              {effectiveCorrectOrder.map((cid, idx) => {
                 const c = chunkById[cid];
                 const isStar = idx === question.starIndex;
                 return (
