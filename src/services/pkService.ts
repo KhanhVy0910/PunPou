@@ -21,7 +21,9 @@ export const AVATAR_COLORS = [
 const ERROR_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: 'Phiên kết nối chưa được xác thực. Vui lòng tải lại trang.',
   INSUFFICIENT_QUESTION_BANK:
-    'Ngân hàng câu hỏi trên máy chủ chưa đủ 50 câu hợp lệ. Vui lòng chạy migration seed câu hỏi.',
+    'Ngân hàng câu hỏi trên máy chủ chưa đủ số câu hợp lệ. Vui lòng chạy migration seed câu hỏi.',
+  INVALID_QUESTION_COUNT: 'Số câu hỏi phải thuộc danh sách: 20, 25, 30, 35, 40, 45 hoặc 50.',
+  NOT_ROOM_HOST: 'Chỉ chủ phòng mới có quyền thay đổi số lượng câu hỏi.',
   ROOM_NOT_FOUND: 'Mã phòng không tồn tại hoặc đã bị đóng.',
   ROOM_FULL: 'Phòng đã đủ 2 người chơi.',
   MATCH_ALREADY_STARTED: 'Trận đấu đã bắt đầu hoặc đã kết thúc, không thể tham gia.',
@@ -161,16 +163,30 @@ export async function leaveMatchmaking(): Promise<void> {
   await sb.rpc('pk_leave_matchmaking');
 }
 
-export async function createPrivateRoom(): Promise<{
+export async function createPrivateRoom(questionCount = 50): Promise<{
   matchId: string;
   roomCode: string;
 }> {
   const sb = requireSupabase();
   await ensurePkAuthSession();
-  const { data, error } = await sb.rpc('pk_create_room');
+  const { data, error } = await sb.rpc('pk_create_room', {
+    p_question_count: questionCount,
+  });
   if (error) throw error;
   const payload = data as { match_id: string; room_code: string };
   return { matchId: payload.match_id, roomCode: payload.room_code };
+}
+
+export async function updateRoomQuestionCount(
+  matchId: string,
+  questionCount: number
+): Promise<void> {
+  const sb = requireSupabase();
+  const { error } = await sb.rpc('pk_update_room_question_count', {
+    p_match_id: matchId,
+    p_question_count: questionCount,
+  });
+  if (error) throw error;
 }
 
 export async function joinPrivateRoom(roomCode: string): Promise<string> {

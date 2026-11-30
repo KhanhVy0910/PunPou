@@ -3,6 +3,8 @@ import type { PublicPkQuestion } from '../types/pk';
 
 export const PK_MATCH_QUESTION_COUNT = 50;
 export const PK_TARGET_ORDERING_COUNT = 15;
+export const PK_QUESTION_COUNT_OPTIONS = [20, 25, 30, 35, 40, 45, 50] as const;
+export type PkQuestionCount = (typeof PK_QUESTION_COUNT_OPTIONS)[number];
 
 export interface BankValidationResult {
   valid: boolean;
@@ -29,19 +31,22 @@ export function isValidPkQuestion(question: GrammarQuestion): boolean {
   );
 }
 
-export function evaluateBankSufficiency(bank: GrammarQuestion[]): BankValidationResult {
+export function evaluateBankSufficiency(
+  bank: GrammarQuestion[],
+  requiredCount: number = PK_MATCH_QUESTION_COUNT
+): BankValidationResult {
   const validQuestions = bank.filter(isValidPkQuestion);
   const mc = validQuestions.filter((q) => q.type === 'multiple-choice').length;
   const so = validQuestions.filter((q) => q.type === 'sentence-ordering').length;
   const totalValid = validQuestions.length;
 
-  if (totalValid < PK_MATCH_QUESTION_COUNT) {
+  if (totalValid < requiredCount) {
     return {
       valid: false,
       totalValid,
       multipleChoiceCount: mc,
       sentenceOrderingCount: so,
-      errorMessage: `Ngân hàng câu hỏi hiện có ${totalValid} câu hợp lệ, chưa đủ ${PK_MATCH_QUESTION_COUNT} câu không trùng lặp để mở trận PK.`,
+      errorMessage: `Ngân hàng câu hỏi hiện có ${totalValid} câu hợp lệ, chưa đủ ${requiredCount} câu không trùng lặp để mở trận PK.`,
     };
   }
 

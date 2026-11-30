@@ -41,7 +41,7 @@ create table if not exists public.matches (
   room_code text unique null,
   host_id uuid not null references public.players(id),
   status text not null default 'lobby' check (status in ('lobby', 'countdown', 'active', 'finished', 'cancelled')),
-  question_count int not null default 50,
+  question_count int not null default 50 check (question_count in (20, 25, 30, 35, 40, 45, 50)),
   question_time_limit_sec int not null default 20,
   current_question_index int not null default 0,
   question_phase text not null default 'answering' check (question_phase in ('answering', 'revealed')),
@@ -315,7 +315,7 @@ begin
 end;
 $$;
 
--- Internal: Generate 50 non-repeating random questions into match_questions
+-- Internal: Generate v_match.question_count non-repeating random questions into match_questions
 create or replace function public.pk_populate_match_questions(p_match_id uuid)
 returns void
 language plpgsql
@@ -323,6 +323,8 @@ security definer
 set search_path = public
 as $$
 declare
+  v_match public.matches;
+  v_target_count int;
   v_total int;
   v_mc_count int;
   v_so_count int;
@@ -333,19 +335,26 @@ begin
     return;
   end if;
 
+  select * into v_match from public.matches where id = p_match_id;
+  if v_match.id is null then
+    raise exception 'MATCH_NOT_FOUND';
+  end if;
+
+  v_target_count := coalesce(v_match.question_count, 50);
+
   select count(*) into v_total from public.pk_question_keys;
-  if v_total < 50 then
-    raise exception 'INSUFFICIENT_QUESTION_BANK: Cần tối thiểu 50 câu hỏi hợp lệ để tạo trận PK (hiện có %).', v_total;
+  if v_total < v_target_count then
+    raise exception 'INSUFFICIENT_QUESTION_BANK: Cần tối thiểu % câu hỏi hợp lệ để tạo trận PK (hiện có %).', v_target_count, v_total;
   end if;
 
   select count(*) into v_mc_count from public.pk_question_keys where question_type = 'multiple-choice';
   select count(*) into v_so_count from public.pk_question_keys where question_type = 'sentence-ordering';
 
-  -- Balanced JLPT-style mix: target 35 multiple-choice + 15 sentence-ordering, adapting if one pool is smaller
-  v_take_so := least(15, v_so_count);
-  v_take_mc := least(50 - v_take_so, v_mc_count);
-  if v_take_mc + v_take_so < 50 then
-    v_take_so := least(50 - v_take_mc, v_so_count);
+  -- Balanced JLPT-style mix (~70% 文の文法1, ~30% 文の文法2), adapting if one pool is smaller
+  v_take_so := least(round(v_target_count * 0.3)::int, v_so_count);
+  v_take_mc := least(v_target_count - v_take_so, v_mc_count);
+  if v_take_mc + v_take_so < v_target_count then
+    v_take_so := least(v_target_count - v_take_mc, v_so_count);
   end if;
 
   with sampled_mc as (
@@ -580,8 +589,8 @@ begin
 end;
 $$;
 
--- Create Private Room
-create or replace function public.pk_create_room()
+-- Create Private Room (host configures 20..50 questions, default 50)
+create or replace function public.pk_create_room(p_question_count int default 50)
 returns jsonb
 language plpgsql
 security definer
@@ -598,12 +607,16 @@ begin
     raise exception 'UNAUTHORIZED';
   end if;
 
+  if p_question_count not in (20, 25, 30, 35, 40, 45, 50) then
+    raise exception 'INVALID_QUESTION_COUNT';
+  end if;
+
   if not exists (select 1 from public.players where id = v_uid) then
     perform public.pk_upsert_player(null, '#4f46e5');
   end if;
 
   select count(*) into v_total_q from public.pk_question_keys;
-  if v_total_q < 50 then
+  if v_total_q < p_question_count then
     raise exception 'INSUFFICIENT_QUESTION_BANK';
   end if;
 
@@ -622,8 +635,8 @@ begin
 
   v_room_code := public.pk_generate_room_code();
 
-  insert into public.matches (mode, room_code, host_id, status)
-  values ('private', v_room_code, v_uid, 'lobby')
+  insert into public.matches (mode, room_code, host_id, status, question_count)
+  values ('private', v_room_code, v_uid, 'lobby', p_question_count)
   returning id into v_match_id;
 
   insert into public.match_players (match_id, player_id, seat)
@@ -632,6 +645,64 @@ begin
   return jsonb_build_object(
     'match_id', v_match_id,
     'room_code', v_room_code,
+    'question_count', p_question_count,
+    'server_now', now()
+  );
+end;
+$$;
+
+-- Allow private room host to adjust question_count in lobby before countdown begins
+create or replace function public.pk_update_room_question_count(
+  p_match_id uuid,
+  p_question_count int
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_match public.matches;
+  v_total_q int;
+begin
+  if v_uid is null then
+    raise exception 'UNAUTHORIZED';
+  end if;
+
+  if p_question_count not in (20, 25, 30, 35, 40, 45, 50) then
+    raise exception 'INVALID_QUESTION_COUNT';
+  end if;
+
+  select * into v_match from public.matches where id = p_match_id for update;
+  if v_match.id is null then
+    raise exception 'MATCH_NOT_FOUND';
+  end if;
+
+  if v_match.host_id <> v_uid then
+    raise exception 'NOT_ROOM_HOST';
+  end if;
+
+  if v_match.mode <> 'private' or v_match.status <> 'lobby' then
+    raise exception 'MATCH_ALREADY_STARTED';
+  end if;
+
+  select count(*) into v_total_q from public.pk_question_keys;
+  if v_total_q < p_question_count then
+    raise exception 'INSUFFICIENT_QUESTION_BANK';
+  end if;
+
+  update public.matches
+  set question_count = p_question_count
+  where id = p_match_id;
+
+  update public.match_players
+  set is_ready = false,
+      last_seen_at = now()
+  where match_id = p_match_id;
+
+  return jsonb_build_object(
+    'question_count', p_question_count,
     'server_now', now()
   );
 end;

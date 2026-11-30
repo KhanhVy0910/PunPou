@@ -7,10 +7,13 @@ import {
   Copy,
   Link2,
   Loader2,
+  SlidersHorizontal,
   Swords,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { PK_QUESTION_COUNT_OPTIONS } from '../../lib/pkQuestionSampler';
+import { formatPkError } from '../../services/pkService';
 import type { PkMatch, PkMatchPlayer } from '../../types/pk';
 import { PkAvatar } from './PkAvatar';
 
@@ -23,6 +26,7 @@ interface PkLobbyViewProps {
   onToggleReady: (ready: boolean) => Promise<void>;
   onLeaveLobby: () => Promise<void>;
   onCountdownFinished: () => Promise<void>;
+  onChangeQuestionCount?: (questionCount: number) => Promise<void>;
 }
 
 export function PkLobbyView({
@@ -34,11 +38,16 @@ export function PkLobbyView({
   onToggleReady,
   onLeaveLobby,
   onCountdownFinished,
+  onChangeQuestionCount,
 }: PkLobbyViewProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [busyReady, setBusyReady] = useState(false);
+  const [busyQuestionCount, setBusyQuestionCount] = useState<number | null>(null);
+  const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [countdownNum, setCountdownNum] = useState<number | null>(null);
+
+  const isHost = myPlayerId === match.host_id;
 
   const me = players.find((p) => p.player_id === myPlayerId);
   const opponent = players.find((p) => p.player_id !== myPlayerId);
@@ -198,7 +207,8 @@ export function PkLobbyView({
         <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700">
           <Swords className="h-4 w-4" />
           <span>
-            {match.mode === 'private' ? 'Phòng thi đấu riêng' : 'Trận đấu nhanh (Quick Match)'}
+            {match.mode === 'private' ? 'Phòng thi đấu riêng' : 'Trận đấu nhanh (Quick Match)'} ·{' '}
+            {match.question_count} câu
           </span>
         </span>
       </div>
@@ -243,6 +253,60 @@ export function PkLobbyView({
               <span>{copiedLink ? 'Đã copy link mời!' : 'Sao chép link mời tham gia'}</span>
             </button>
           </div>
+
+          {/* Question Count Setting (Host configurable in private lobby) */}
+          <div className="mt-4 flex flex-col justify-between gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2 text-xs text-stone-600 sm:text-sm">
+              <SlidersHorizontal className="h-4 w-4 shrink-0 text-indigo-600" />
+              <span>
+                Số câu hỏi trận đấu:{' '}
+                <strong className="text-stone-900">{match.question_count} câu</strong>
+              </span>
+              {!isHost && (
+                <span className="text-xs text-stone-400">(Do chủ phòng chọn)</span>
+              )}
+            </div>
+
+            {isHost && match.status === 'lobby' && onChangeQuestionCount && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {PK_QUESTION_COUNT_OPTIONS.map((count) => {
+                  const isActive = match.question_count === count;
+                  return (
+                    <button
+                      key={count}
+                      type="button"
+                      disabled={busyQuestionCount !== null}
+                      onClick={async () => {
+                        if (isActive) return;
+                        setLobbyError(null);
+                        setBusyQuestionCount(count);
+                        try {
+                          await onChangeQuestionCount(count);
+                        } catch (err) {
+                          setLobbyError(formatPkError(err));
+                        } finally {
+                          setBusyQuestionCount(null);
+                        }
+                      }}
+                      className={`min-w-[38px] rounded-lg px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                        isActive
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {busyQuestionCount === count ? '...' : count}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {lobbyError && (
+            <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+              {lobbyError}
+            </p>
+          )}
         </div>
       )}
 
@@ -250,7 +314,7 @@ export function PkLobbyView({
       {match.status === 'countdown' && countdownNum !== null && (
         <div className="mb-6 rounded-3xl border-2 border-indigo-500 bg-indigo-950 p-6 text-center text-white shadow-md">
           <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">
-            Cả hai đã sẵn sàng · Đang tạo 50 câu hỏi đồng bộ
+            Cả hai đã sẵn sàng · Đang tạo {match.question_count} câu hỏi đồng bộ
           </p>
           <p className="mt-2 text-5xl font-black tracking-tight text-amber-400">
             {countdownNum > 0 ? countdownNum : 'BẮT ĐẦU!'}

@@ -14,6 +14,7 @@ import {
   setLobbyReady,
   submitPkAnswer,
   syncServerClockOffset,
+  updateRoomQuestionCount,
 } from '../services/pkService';
 import type {
   PkMatch,
@@ -237,6 +238,10 @@ export function PkMatchPage() {
           }}
           onCountdownFinished={async () => {
             await beginActivePlay(match.id);
+            await refreshSnapshot();
+          }}
+          onChangeQuestionCount={async (qCount) => {
+            await updateRoomQuestionCount(match.id, qCount);
             await refreshSnapshot();
           }}
         />

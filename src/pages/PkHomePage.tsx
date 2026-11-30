@@ -17,7 +17,11 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ALL_QUESTIONS } from '../data';
-import { evaluateBankSufficiency } from '../lib/pkQuestionSampler';
+import {
+  evaluateBankSufficiency,
+  PK_QUESTION_COUNT_OPTIONS,
+  type PkQuestionCount,
+} from '../lib/pkQuestionSampler';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
   AVATAR_COLORS,
@@ -52,6 +56,7 @@ export function PkHomePage() {
   const [loadingInit, setLoadingInit] = useState(true);
 
   const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [selectedQuestionCount, setSelectedQuestionCount] = useState<PkQuestionCount>(50);
   const [isSearchingQueue, setIsSearchingQueue] = useState(false);
   const [searchSeconds, setSearchSeconds] = useState(0);
   const [busyAction, setBusyAction] = useState<'create' | 'join' | 'quick' | null>(null);
@@ -217,7 +222,7 @@ export function PkHomePage() {
         const updated = await upsertPlayerProfile(displayName, avatarColor);
         setPlayer(updated);
       }
-      const { matchId } = await createPrivateRoom();
+      const { matchId } = await createPrivateRoom(selectedQuestionCount);
       navigate(`/pk/match/${matchId}`);
     } catch (err) {
       setErrorMsg(formatPkError(err));
@@ -334,7 +339,11 @@ export function PkHomePage() {
                 Trận đấu đang diễn ra
               </p>
               <p className="text-sm font-semibold text-stone-900">
-                Bạn đang ở trong một trận PK ({activeMatch.status === 'lobby' ? 'Phòng chờ' : `Câu ${activeMatch.current_question_index + 1}/50`}).
+                Bạn đang ở trong một trận PK (
+                {activeMatch.status === 'lobby'
+                  ? `Phòng chờ · ${activeMatch.question_count} câu`
+                  : `Câu ${activeMatch.current_question_index + 1}/${activeMatch.question_count}`}
+                ).
               </p>
             </div>
           </div>
@@ -445,15 +454,16 @@ export function PkHomePage() {
             </h3>
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-stone-600 sm:text-sm">
               <li>
-                • Bộ đề <strong className="text-stone-800">50 câu không trùng lặp</strong> lấy ngẫu
-                nhiên từ toàn bộ {bankCheck.totalValid} câu ({bankCheck.multipleChoiceCount}{' '}
+                • Bộ đề <strong className="text-stone-800">50 câu mặc định</strong> (hoặc tùy chọn{' '}
+                <strong className="text-stone-800">20–50 câu</strong> khi tạo phòng riêng), lấy ngẫu
+                nhiên không trùng lặp từ {bankCheck.totalValid} câu ({bankCheck.multipleChoiceCount}{' '}
                 <span className="font-jp">文の文法1</span> & {bankCheck.sentenceOrderingCount}{' '}
                 <span className="font-jp">文の文法2</span>).
               </li>
-              <li>• Hai người chơi làm cùng 50 câu hỏi và cùng thứ tự câu hỏi.</li>
+              <li>• Hai người chơi làm cùng bộ câu hỏi và cùng thứ tự câu hỏi.</li>
               <li>• Mỗi câu có tối đa <strong className="text-stone-800">20 giây</strong> trả lời (đồng bộ theo giờ máy chủ).</li>
               <li>• Trả lời đúng +1 điểm; sai hoặc hết giờ +0 điểm; không sửa đáp án sau khi gửi.</li>
-              <li>• Hết 50 câu, người nhiều điểm hơn thắng; bằng điểm tính Hòa.</li>
+              <li>• Hết trận, người nhiều điểm hơn thắng; bằng điểm tính Hòa.</li>
             </ul>
           </div>
         </section>
@@ -536,8 +546,35 @@ export function PkHomePage() {
                   </div>
                   <h2 className="mt-2.5 text-lg font-bold text-stone-900">Tạo phòng riêng</h2>
                   <p className="mt-1 text-sm text-stone-600">
-                    Nhận mã phòng 6 ký tự và link mời để gửi cho bạn bè cùng thi đấu 50 câu.
+                    Nhận mã phòng 6 ký tự và link mời để gửi cho bạn bè cùng thi đấu.
                   </p>
+
+                  <div className="mt-3.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-stone-600">
+                      <span>Số lượng câu hỏi</span>
+                      <span className="text-indigo-600">{selectedQuestionCount} câu</span>
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-7 gap-1">
+                      {PK_QUESTION_COUNT_OPTIONS.map((count) => {
+                        const isSelected = selectedQuestionCount === count;
+                        return (
+                          <button
+                            key={count}
+                            type="button"
+                            disabled={Boolean(activeMatch) || busyAction !== null}
+                            onClick={() => setSelectedQuestionCount(count)}
+                            className={`rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                              isSelected
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                            }`}
+                          >
+                            {count}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 <button

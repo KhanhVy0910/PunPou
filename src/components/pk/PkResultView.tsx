@@ -148,7 +148,7 @@ export function PkResultView({
               ? isWin
                 ? 'Thắng do đối thủ thoát / mất kết nối'
                 : 'Thua do thoát trận / mất kết nối'
-              : 'Hoàn thành 50 câu hỏi'}
+              : `Hoàn thành ${match.question_count} câu hỏi`}
           </span>
 
           <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-4xl">
