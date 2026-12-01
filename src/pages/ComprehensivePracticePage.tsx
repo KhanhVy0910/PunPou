@@ -9,6 +9,7 @@ import {
   Flag,
   Layers,
   ListChecks,
+  NotebookPen,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -20,7 +21,7 @@ import { ExplanationPanel } from '../components/practice/ExplanationPanel';
 import { LessonSummaryView } from '../components/practice/LessonSummaryView';
 import { MultipleChoiceQuestionCard } from '../components/practice/MultipleChoiceQuestionCard';
 import { SentenceOrderingQuestionCard } from '../components/practice/SentenceOrderingQuestionCard';
-import { TheoryPanel } from '../components/practice/TheoryPanel';
+import { StudySidePanel, type StudySideTab } from '../components/practice/StudySidePanel';
 import {
   ALL_GRAMMAR_POINTS,
   ALL_QUESTIONS,
@@ -81,7 +82,7 @@ export function ComprehensivePracticePage() {
   const [activeQuestions, setActiveQuestions] = useState<GrammarQuestion[] | null>(null);
   const [session, setSession] = useState<PracticeSessionState>(createEmptySession);
   const [showSummary, setShowSummary] = useState(false);
-  const [isTheoryOpen, setIsTheoryOpen] = useState(false);
+  const [sideTab, setSideTab] = useState<StudySideTab | null>(null);
   const [highlightedGrammarId, setHighlightedGrammarId] = useState<string | null>(null);
 
   const bankStats = useMemo(() => {
@@ -134,7 +135,7 @@ export function ComprehensivePracticePage() {
     setActiveQuestions(chosen);
     setSession(createEmptySession());
     setShowSummary(false);
-    setIsTheoryOpen(false);
+    setSideTab(null);
     setHighlightedGrammarId(null);
   }, [
     bankSnapshot.questions,
@@ -235,7 +236,7 @@ export function ComprehensivePracticePage() {
     };
 
     const handleOpenTheory = (grammarId?: string) => {
-      setIsTheoryOpen(true);
+      setSideTab('theory');
       if (grammarId) {
         setHighlightedGrammarId(grammarId);
       } else if (currentQuestion.grammarIds.length > 0) {
@@ -298,11 +299,11 @@ export function ComprehensivePracticePage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (isTheoryOpen) setIsTheoryOpen(false);
+                  if (sideTab === 'theory') setSideTab(null);
                   else handleOpenTheory();
                 }}
                 className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                  isTheoryOpen
+                  sideTab === 'theory'
                     ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
                     : 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100'
                 }`}
@@ -310,12 +311,25 @@ export function ComprehensivePracticePage() {
                 <BookOpen className="h-4 w-4" />
                 <span>Lý thuyết</span>
                 <span className="hidden lg:inline">
-                  {isTheoryOpen ? (
+                  {sideTab === 'theory' ? (
                     <PanelRightClose className="h-4 w-4" />
                   ) : (
                     <PanelRightOpen className="h-4 w-4" />
                   )}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSideTab((prev) => (prev === 'notes' ? null : 'notes'))}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                  sideTab === 'notes'
+                    ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
+                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                }`}
+              >
+                <NotebookPen className="h-4 w-4" />
+                <span>Ghi chú</span>
               </button>
             </div>
           </div>
@@ -330,7 +344,7 @@ export function ComprehensivePracticePage() {
 
         <div
           className={`mx-auto max-w-[1440px] ${
-            isTheoryOpen
+            sideTab !== null
               ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_430px] xl:grid-cols-[minmax(0,1fr)_460px]'
               : ''
           }`}
@@ -494,28 +508,32 @@ export function ComprehensivePracticePage() {
             )}
           </main>
 
-          {isTheoryOpen && (
+          {sideTab !== null && (
             <aside className="hidden border-l border-stone-200 bg-white lg:sticky lg:top-[116px] lg:block lg:h-[calc(100vh-116px)]">
-              <TheoryPanel
+              <StudySidePanel
+                activeTab={sideTab}
+                onTabChange={setSideTab}
+                onClose={() => setSideTab(null)}
                 lessonTitle={virtualLesson.title}
                 grammarPoints={activeGrammarPoints}
                 highlightedGrammarId={highlightedGrammarId}
                 activeQuestionGrammarIds={currentQuestion.grammarIds}
-                onClose={() => setIsTheoryOpen(false)}
               />
             </aside>
           )}
         </div>
 
-        {isTheoryOpen && (
+        {sideTab !== null && (
           <div className="fixed inset-0 z-50 flex justify-end bg-stone-900/40 backdrop-blur-xs lg:hidden">
             <div className="h-full w-full max-w-md bg-white shadow-2xl">
-              <TheoryPanel
+              <StudySidePanel
+                activeTab={sideTab}
+                onTabChange={setSideTab}
+                onClose={() => setSideTab(null)}
                 lessonTitle={virtualLesson.title}
                 grammarPoints={activeGrammarPoints}
                 highlightedGrammarId={highlightedGrammarId}
                 activeQuestionGrammarIds={currentQuestion.grammarIds}
-                onClose={() => setIsTheoryOpen(false)}
               />
             </div>
           </div>

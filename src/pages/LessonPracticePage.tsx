@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   Flag,
+  NotebookPen,
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
@@ -32,7 +33,7 @@ import { ExplanationPanel } from '../components/practice/ExplanationPanel';
 import { LessonSummaryView } from '../components/practice/LessonSummaryView';
 import { MultipleChoiceQuestionCard } from '../components/practice/MultipleChoiceQuestionCard';
 import { SentenceOrderingQuestionCard } from '../components/practice/SentenceOrderingQuestionCard';
-import { TheoryPanel } from '../components/practice/TheoryPanel';
+import { StudySidePanel, type StudySideTab } from '../components/practice/StudySidePanel';
 
 export function LessonPracticePage() {
   const { lessonId } = useParams<{ lessonId: string }>();
@@ -69,7 +70,7 @@ export function LessonPracticePage() {
   });
 
   const [showSummary, setShowSummary] = useState(false);
-  const [isTheoryOpen, setIsTheoryOpen] = useState(false);
+  const [sideTab, setSideTab] = useState<StudySideTab | null>(null);
   const [highlightedGrammarId, setHighlightedGrammarId] = useState<string | null>(null);
 
   // Sync session when lessonId changes
@@ -200,7 +201,7 @@ export function LessonPracticePage() {
     } else if (currentQuestion.grammarIds[0]) {
       setHighlightedGrammarId(currentQuestion.grammarIds[0]);
     }
-    setIsTheoryOpen(true);
+    setSideTab('theory');
   };
 
   const handleRetryLesson = () => {
@@ -276,14 +277,14 @@ export function LessonPracticePage() {
             <button
               type="button"
               onClick={() => {
-                if (isTheoryOpen) {
-                  setIsTheoryOpen(false);
+                if (sideTab === 'theory') {
+                  setSideTab(null);
                 } else {
                   handleOpenTheory();
                 }
               }}
               className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                isTheoryOpen
+                sideTab === 'theory'
                   ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
                   : 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100'
               }`}
@@ -291,12 +292,25 @@ export function LessonPracticePage() {
               <BookOpen className="h-4 w-4" />
               <span>Lý thuyết</span>
               <span className="hidden lg:inline">
-                {isTheoryOpen ? (
+                {sideTab === 'theory' ? (
                   <PanelRightClose className="h-4 w-4" />
                 ) : (
                   <PanelRightOpen className="h-4 w-4" />
                 )}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSideTab((prev) => (prev === 'notes' ? null : 'notes'))}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                sideTab === 'notes'
+                  ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
+                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              <NotebookPen className="h-4 w-4" />
+              <span>Ghi chú</span>
             </button>
           </div>
         </div>
@@ -313,7 +327,7 @@ export function LessonPracticePage() {
       {/* Main Split Workspace (Desktop side panel, Mobile keeps question intact under overlay) */}
       <div
         className={`mx-auto max-w-[1440px] ${
-          isTheoryOpen ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_430px] xl:grid-cols-[minmax(0,1fr)_460px]' : ''
+          sideTab !== null ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_430px] xl:grid-cols-[minmax(0,1fr)_460px]' : ''
         }`}
       >
         {/* Left: Practice Area */}
@@ -499,30 +513,34 @@ export function LessonPracticePage() {
         </main>
 
         {/* Desktop Split-View Side Panel */}
-        {isTheoryOpen && (
+        {sideTab !== null && (
           <aside className="hidden border-l border-stone-200 bg-white lg:sticky lg:top-[68px] lg:block lg:h-[calc(100vh-68px)]">
-            <TheoryPanel
+            <StudySidePanel
+              activeTab={sideTab}
+              onTabChange={setSideTab}
+              onClose={() => setSideTab(null)}
               lessonTitle={lesson.title}
               grammarPoints={grammarPoints}
               highlightedGrammarId={highlightedGrammarId}
               activeQuestionGrammarIds={currentQuestion.grammarIds}
-              onClose={() => setIsTheoryOpen(false)}
             />
           </aside>
         )}
       </div>
 
       {/* Mobile / Tablet Overlay Bottom-Sheet / Drawer (keeps question state completely intact) */}
-      {isTheoryOpen && (
+      {sideTab !== null && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-stone-900/40 backdrop-blur-[2px] lg:hidden">
-          <div className="flex-1" onClick={() => setIsTheoryOpen(false)} />
+          <div className="flex-1" onClick={() => setSideTab(null)} />
           <div className="h-[85vh] w-full overflow-hidden rounded-t-3xl border-t border-stone-200 bg-white shadow-2xl">
-            <TheoryPanel
+            <StudySidePanel
+              activeTab={sideTab}
+              onTabChange={setSideTab}
+              onClose={() => setSideTab(null)}
               lessonTitle={lesson.title}
               grammarPoints={grammarPoints}
               highlightedGrammarId={highlightedGrammarId}
               activeQuestionGrammarIds={currentQuestion.grammarIds}
-              onClose={() => setIsTheoryOpen(false)}
             />
           </div>
         </div>
