@@ -7,7 +7,7 @@ const out = esbuild.buildSync({
   stdin: {
     contents: `
       import assert from 'node:assert/strict';
-      import { ALL_QUESTIONS } from './src/data/questions/index.ts';
+      import { ALL_QUESTIONS, CURRICULUM_QUESTIONS } from './src/data/questions/index.ts';
       import {
         evaluateBankSufficiency,
         PK_QUESTION_COUNT_OPTIONS,
@@ -15,11 +15,17 @@ const out = esbuild.buildSync({
         toPublicPkQuestion,
       } from './src/lib/pkQuestionSampler.ts';
 
+      const currCheck = evaluateBankSufficiency(CURRICULUM_QUESTIONS);
+      assert.equal(currCheck.valid, true);
+      assert.equal(currCheck.totalValid, 299);
+      assert.equal(currCheck.multipleChoiceCount, 216);
+      assert.equal(currCheck.sentenceOrderingCount, 83);
+
       const check = evaluateBankSufficiency(ALL_QUESTIONS);
       assert.equal(check.valid, true);
-      assert.equal(check.totalValid, 299);
-      assert.equal(check.multipleChoiceCount, 216);
-      assert.equal(check.sentenceOrderingCount, 83);
+      assert.equal(check.totalValid, 924);
+      assert.equal(check.multipleChoiceCount, 716);
+      assert.equal(check.sentenceOrderingCount, 208);
 
       for (const count of PK_QUESTION_COUNT_OPTIONS) {
         const subCheck = evaluateBankSufficiency(ALL_QUESTIONS, count);

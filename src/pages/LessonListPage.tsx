@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -11,7 +11,14 @@ import {
   Target,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ALL_GRAMMAR_POINTS, ALL_QUESTIONS, GRAMMAR_BY_ID, LESSONS } from '../data';
+import {
+  ALL_GRAMMAR_POINTS,
+  ALL_QUESTIONS,
+  GRAMMAR_BY_ID,
+  LESSONS,
+  getQuestionCountForLesson,
+} from '../data';
+import { fetchQuestionBank } from '../services/questionBankService';
 import { loadAllProgress } from '../storage/progressStorage';
 import type { CurriculumId, Lesson } from '../types/grammar';
 import type { LessonStatus } from '../types/practice';
@@ -25,6 +32,25 @@ export function LessonListPage() {
   const [curriculumFilter, setCurriculumFilter] = useState<CurriculumFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [lessonQuestionCounts, setLessonQuestionCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(LESSONS.map((l) => [l.id, getQuestionCountForLesson(l)]))
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchQuestionBank().then((snap) => {
+      if (!active || !snap.fromDatabase) return;
+      const counts: Record<string, number> = {};
+      for (const l of LESSONS) {
+        const unionIds = new Set([...l.questionIds, ...(snap.lessonQuestionIdsMap[l.id] ?? [])]);
+        counts[l.id] = unionIds.size;
+      }
+      setLessonQuestionCounts(counts);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const stats = useMemo(() => {
     let completed = 0;
@@ -323,6 +349,7 @@ export function LessonListPage() {
                     key={lesson.id}
                     lesson={lesson}
                     progress={progressMap[lesson.id]}
+                    totalQuestionsCount={lessonQuestionCounts[lesson.id]}
                   />
                 ))}
               </div>

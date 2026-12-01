@@ -124,14 +124,24 @@ export function SentenceOrderingQuestionCard({
     effectiveCorrectOrder !== null &&
     effectiveCorrectOrder.every((id, i) => slotOrder[i] === id);
 
+  const examNumber = 'examNumber' in question ? question.examNumber : undefined;
+  const questionNumber = 'questionNumber' in question ? question.questionNumber : undefined;
+
   return (
     <div className="space-y-6">
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200/80">
-          <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
-          <span className="font-jp">文の文法2</span>· Sắp xếp câu
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200/80">
+            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
+            <span className="font-jp">文の文法2</span>· Sắp xếp câu
+          </span>
+          {examNumber !== undefined && questionNumber !== undefined && (
+            <span className="inline-flex items-center rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-semibold text-stone-600">
+              Đề {examNumber} · Câu {questionNumber}
+            </span>
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
           {!isChecked && usedChunkIds.size > 0 && (

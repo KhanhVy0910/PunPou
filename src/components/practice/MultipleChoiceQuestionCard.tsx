@@ -32,22 +32,24 @@ export function MultipleChoiceQuestionCard({
   const isCorrect =
     effectiveCorrectChoiceId !== null && selectedChoiceId === effectiveCorrectChoiceId;
 
-  // Split around Japanese fullwidth blank （　　　） if present
-  const blankToken = '（　　　）';
+  // Split around blank tokens: fullwidth （　　　）/（　　） or passage slots 【22】/【21-a】/【a-21】
   const promptText = question.promptParts.before + question.promptParts.after;
-  const blankIdx = promptText.indexOf(blankToken);
+  const blankMatch = promptText.match(/(?:（[　\s]+）|【[^】]+】)/);
+  const blankIdx = blankMatch?.index ?? -1;
+  const blankLen = blankMatch?.[0].length ?? 0;
 
   const renderPromptWithBlank = () => {
     if (blankIdx === -1) {
       return <span>{promptText}</span>;
     }
     const left = promptText.slice(0, blankIdx);
-    const right = promptText.slice(blankIdx + blankToken.length);
+    const matchedToken = blankMatch?.[0] ?? '';
+    const right = promptText.slice(blankIdx + blankLen);
 
     let blankClasses =
       'mx-1.5 inline-flex min-w-[5.5rem] items-center justify-center rounded-lg border-b-2 px-3 py-0.5 text-center font-semibold transition-all ';
     if (!selectedChoice) {
-      blankClasses += 'border-stone-400 bg-stone-100 text-stone-400';
+      blankClasses += 'border-stone-400 bg-stone-100 text-stone-500';
     } else if (!isChecked) {
       blankClasses += 'border-indigo-500 bg-indigo-50 text-indigo-800';
     } else if (isCorrect) {
@@ -60,21 +62,38 @@ export function MultipleChoiceQuestionCard({
       <>
         <span>{left}</span>
         <span className={blankClasses}>
-          {selectedChoice ? selectedChoice.text : '　　　'}
+          {selectedChoice
+            ? selectedChoice.text
+            : matchedToken.startsWith('【')
+              ? matchedToken
+              : '　　　'}
         </span>
         <span>{right}</span>
       </>
     );
   };
 
+  const passageJp = 'passageJp' in question ? question.passageJp : undefined;
+  const passageFurigana = 'passageFurigana' in question ? question.passageFurigana : undefined;
+  const examNumber = 'examNumber' in question ? question.examNumber : undefined;
+  const questionNumber = 'questionNumber' in question ? question.questionNumber : undefined;
+  const examSection = 'examSection' in question ? question.examSection : undefined;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
-          <span className="font-jp mr-1.5">文の文法1</span>· Trắc nghiệm chọn đáp án
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
+            <span className="font-jp mr-1.5">{examSection ?? '文の文法1'}</span>· Trắc nghiệm chọn đáp án
+          </span>
+          {examNumber !== undefined && questionNumber !== undefined && (
+            <span className="inline-flex items-center rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-semibold text-stone-600">
+              Đề {examNumber} · Câu {questionNumber}
+            </span>
+          )}
+        </div>
 
-        {question.promptParts.furiganaPrompt && (
+        {(question.promptParts.furiganaPrompt || passageFurigana) && (
           <button
             type="button"
             onClick={() => setShowFurigana((prev) => !prev)}
@@ -95,13 +114,25 @@ export function MultipleChoiceQuestionCard({
         )}
       </div>
 
+      {/* Context Passage for 問題3 (if present) */}
+      {passageJp && (
+        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:p-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+            Đoạn văn ngữ cảnh (<span className="font-jp">問題3</span>)
+          </p>
+          <p className="font-jp mt-2 text-sm leading-relaxed text-stone-800 whitespace-pre-line sm:text-base">
+            {showFurigana && passageFurigana ? passageFurigana : passageJp}
+          </p>
+        </div>
+      )}
+
       {/* Question Sentence */}
       <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-5 sm:p-6">
-        <p className="font-jp text-xl leading-loose font-medium text-stone-900 sm:text-2xl sm:leading-relaxed">
+        <p className="font-jp text-xl leading-loose font-medium text-stone-900 whitespace-pre-line sm:text-2xl sm:leading-relaxed">
           {renderPromptWithBlank()}
         </p>
         {showFurigana && question.promptParts.furiganaPrompt && (
-          <p className="font-jp mt-3 border-t border-stone-200/80 pt-2.5 text-sm leading-relaxed text-stone-500">
+          <p className="font-jp mt-3 border-t border-stone-200/80 pt-2.5 text-sm leading-relaxed text-stone-500 whitespace-pre-line">
             {question.promptParts.furiganaPrompt}
           </p>
         )}

@@ -1,55 +1,45 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const questionsDir = path.resolve('src/data/questions');
+const require = createRequire(path.resolve('package.json'));
+const esbuild = require('esbuild');
+
 const outFile = path.resolve('supabase/migrations/002_seed_question_keys.sql');
 
-const files = fs
-  .readdirSync(questionsDir)
-  .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
-  .sort();
+const compiled = esbuild.buildSync({
+  stdin: {
+    contents: `export { ALL_QUESTIONS } from './src/data/questions/index.ts';`,
+    resolveDir: process.cwd(),
+    loader: 'ts',
+  },
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  write: false,
+});
 
-const rows = [];
+const mod = { exports: {} };
+new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
 
-for (const file of files) {
-  const src = fs.readFileSync(path.join(questionsDir, file), 'utf8');
-  // Split blocks starting at each question object `{ id: '...'`
-  const blocks = src.split(/\n\s*\{\s*\n\s*id:\s*'/).slice(1);
-  for (const rawBlock of blocks) {
-    const idMatch = rawBlock.match(/^([^']+)'/);
-    const typeMatch = rawBlock.match(/type:\s*'(multiple-choice|sentence-ordering)'/);
-    if (!idMatch || !typeMatch) continue;
+const verifiedQuestions = mod.exports.ALL_QUESTIONS.filter(
+  (q) => q.verificationStatus !== 'needs_review' && q.isActive !== false
+);
 
-    const questionId = idMatch[1];
-    const questionType = typeMatch[1];
-
-    if (questionType === 'multiple-choice') {
-      const choiceMatch = rawBlock.match(/correctChoiceId:\s*'([^']+)'/);
-      if (!choiceMatch) {
-        throw new Error(`Missing correctChoiceId for ${questionId} in ${file}`);
-      }
-      rows.push({
-        questionId,
-        questionType,
-        correctAnswer: JSON.stringify({ selectedChoiceId: choiceMatch[1] }),
-      });
-    } else {
-      const orderMatch = rawBlock.match(/correctOrder:\s*\[([^\]]+)\]/);
-      if (!orderMatch) {
-        throw new Error(`Missing correctOrder for ${questionId} in ${file}`);
-      }
-      const slotOrder = [...orderMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-      if (slotOrder.length !== 4) {
-        throw new Error(`Invalid correctOrder length for ${questionId} in ${file}`);
-      }
-      rows.push({
-        questionId,
-        questionType,
-        correctAnswer: JSON.stringify({ slotOrder }),
-      });
-    }
+const rows = verifiedQuestions.map((q) => {
+  if (q.type === 'multiple-choice') {
+    return {
+      questionId: q.id,
+      questionType: q.type,
+      correctAnswer: JSON.stringify({ selectedChoiceId: q.correctChoiceId }),
+    };
   }
-}
+  return {
+    questionId: q.id,
+    questionType: q.type,
+    correctAnswer: JSON.stringify({ slotOrder: q.correctOrder }),
+  };
+});
 
 const sqlLines = [
   '-- ============================================================================',

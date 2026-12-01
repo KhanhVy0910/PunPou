@@ -52,6 +52,16 @@ export interface BaseQuestion {
     furiganaPrompt?: string;
   };
   explanation: QuestionExplanation;
+  sourceType?: 'curriculum' | 'exam25';
+  sourceId?: string;
+  examNumber?: number;
+  questionNumber?: number;
+  examSection?: '問題1' | '問題2' | '問題3';
+  passageJp?: string;
+  passageFurigana?: string;
+  mappingStatus?: 'mapped' | 'unmapped';
+  verificationStatus?: 'verified' | 'needs_review';
+  isActive?: boolean;
 }
 
 export interface MultipleChoiceQuestion extends BaseQuestion {

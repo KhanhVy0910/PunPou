@@ -16,6 +16,8 @@ import {
   getLessonById,
   getQuestionsForLesson,
 } from '../data';
+import { fetchQuestionsForLesson } from '../services/questionBankService';
+import type { GrammarQuestion } from '../types/grammar';
 import {
   computeLessonProgress,
   createEmptySession,
@@ -36,14 +38,29 @@ export function LessonPracticePage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const lesson = lessonId ? getLessonById(lessonId) : undefined;
 
-  const questions = useMemo(
-    () => (lesson ? getQuestionsForLesson(lesson) : []),
-    [lesson]
+  const [questions, setQuestions] = useState<GrammarQuestion[]>(() =>
+    lesson ? getQuestionsForLesson(lesson) : []
   );
   const grammarPoints = useMemo(
     () => (lesson ? getGrammarForLesson(lesson) : []),
     [lesson]
   );
+
+  useEffect(() => {
+    if (!lesson) {
+      setQuestions([]);
+      return;
+    }
+    setQuestions(getQuestionsForLesson(lesson));
+    let active = true;
+    void fetchQuestionsForLesson(lesson).then((res) => {
+      if (!active || !res.fromDatabase || res.questions.length === 0) return;
+      setQuestions(res.questions);
+    });
+    return () => {
+      active = false;
+    };
+  }, [lesson]);
 
   const [session, setSession] = useState<PracticeSessionState>(() => {
     if (!lessonId) return createEmptySession();

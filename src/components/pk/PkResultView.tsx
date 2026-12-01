@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { QUESTION_BY_ID } from '../../data';
+import { fetchPkMatchReviewQuestions } from '../../services/questionBankService';
+import type { GrammarQuestion } from '../../types/grammar';
 import type {
   PkMatch,
   PkMatchAnswer,
@@ -34,10 +36,11 @@ interface PkResultViewProps {
 
 function formatSubmittedAnswer(
   qId: string,
-  submitted: PkSubmittedAnswer | null | undefined
+  submitted: PkSubmittedAnswer | null | undefined,
+  questionMap: Record<string, GrammarQuestion>
 ): string {
   if (!submitted) return 'Không trả lời';
-  const q = QUESTION_BY_ID[qId];
+  const q = questionMap[qId] ?? QUESTION_BY_ID[qId];
   if (!q) return '—';
 
   if ('selectedChoiceId' in submitted && q.type === 'multiple-choice') {
@@ -62,6 +65,19 @@ export function PkResultView({
 }: PkResultViewProps) {
   const [filter, setFilter] = useState<'all' | 'wrong' | 'lost_point'>('all');
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [reviewQuestions, setReviewQuestions] = useState<Record<string, GrammarQuestion>>({});
+
+  useEffect(() => {
+    const ids = matchQuestions.map((mq) => mq.question_id);
+    if (ids.length === 0) return;
+    let active = true;
+    void fetchPkMatchReviewQuestions(match.id, ids).then((map) => {
+      if (active) setReviewQuestions(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [match.id, matchQuestions]);
 
   const me = players.find((p) => p.player_id === myPlayerId);
   const opponent = players.find((p) => p.player_id !== myPlayerId);
@@ -106,7 +122,7 @@ export function PkResultView({
   };
 
   const rows = matchQuestions.map((mq) => {
-    const q = QUESTION_BY_ID[mq.question_id];
+    const q = reviewQuestions[mq.question_id] ?? QUESTION_BY_ID[mq.question_id];
     const myAns = answers.find(
       (a) => a.question_index === mq.question_index && a.player_id === myPlayerId
     );
@@ -373,7 +389,7 @@ export function PkResultView({
                       <span>
                         Bạn chọn:{' '}
                         <strong className="font-jp text-stone-900">
-                          {formatSubmittedAnswer(q.id, myAns?.submitted_answer)}
+                          {formatSubmittedAnswer(q.id, myAns?.submitted_answer, reviewQuestions)}
                         </strong>
                       </span>
                       <span>

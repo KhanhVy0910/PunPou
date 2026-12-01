@@ -6,6 +6,8 @@ import type { LessonProgress, LessonStatus } from '../../types/practice';
 interface LessonCardProps {
   lesson: Lesson;
   progress?: LessonProgress;
+  /** Optional dynamically linked question count (curriculum + mapped 25-exam bank) */
+  totalQuestionsCount?: number;
 }
 
 const STATUS_META: Record<
@@ -29,9 +31,9 @@ const STATUS_META: Record<
   },
 };
 
-export function LessonCard({ lesson, progress }: LessonCardProps) {
+export function LessonCard({ lesson, progress, totalQuestionsCount }: LessonCardProps) {
   const status: LessonStatus = progress?.status ?? 'not_started';
-  const totalQuestions = lesson.questionIds.length;
+  const totalQuestions = totalQuestionsCount ?? lesson.questionIds.length;
   const checkedCount = progress?.checkedCount ?? 0;
   const progressPct = totalQuestions > 0 ? Math.round((checkedCount / totalQuestions) * 100) : 0;
   const accuracy = progress?.lastAccuracy ?? progress?.bestAccuracy ?? null;

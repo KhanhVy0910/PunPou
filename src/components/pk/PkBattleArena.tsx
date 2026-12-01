@@ -12,6 +12,8 @@ import {
 import { QUESTION_BY_ID } from '../../data';
 import { toPublicPkQuestion } from '../../lib/pkQuestionSampler';
 import { formatPkError } from '../../services/pkService';
+import { fetchPkPublicQuestionsByIds } from '../../services/questionBankService';
+import type { PublicPkQuestion } from '../../types/pk';
 import type {
   PkMatch,
   PkMatchAnswer,
@@ -53,13 +55,30 @@ export function PkBattleArena({
   const me = players.find((p) => p.player_id === myPlayerId);
   const opponent = players.find((p) => p.player_id !== myPlayerId);
 
+  const [publicQuestionMap, setPublicQuestionMap] = useState<Record<string, PublicPkQuestion>>({});
+
+  useEffect(() => {
+    const ids = matchQuestions.map((mq) => mq.question_id);
+    if (ids.length === 0) return;
+    let active = true;
+    void fetchPkPublicQuestionsByIds(ids).then((map) => {
+      if (active) setPublicQuestionMap(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [matchQuestions]);
+
   const currentIndex = match.current_question_index;
   const currentMq = matchQuestions.find((mq) => mq.question_index === currentIndex);
-  const rawQuestion = currentMq ? QUESTION_BY_ID[currentMq.question_id] : undefined;
-  const publicQuestion = useMemo(
-    () => (rawQuestion ? toPublicPkQuestion(rawQuestion) : undefined),
-    [rawQuestion]
-  );
+  const fallbackPublicQuestion = useMemo(() => {
+    if (!currentMq) return undefined;
+    const raw = QUESTION_BY_ID[currentMq.question_id];
+    return raw ? toPublicPkQuestion(raw) : undefined;
+  }, [currentMq]);
+  const publicQuestion = currentMq
+    ? (publicQuestionMap[currentMq.question_id] ?? fallbackPublicQuestion)
+    : undefined;
 
   const myAnswerRow = answers.find(
     (a) => a.question_index === currentIndex && a.player_id === myPlayerId
