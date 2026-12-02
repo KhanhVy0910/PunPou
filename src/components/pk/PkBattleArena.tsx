@@ -6,9 +6,11 @@ import {
   Flame,
   Loader2,
   Send,
+  Settings,
   WifiOff,
   XCircle,
 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import { QUESTION_BY_ID } from '../../data';
 import { toPublicPkQuestion } from '../../lib/pkQuestionSampler';
 import { formatPkError } from '../../services/pkService';
@@ -52,6 +54,7 @@ export function PkBattleArena({
   onAdvanceQuestion,
   onForfeitMatch,
 }: PkBattleArenaProps) {
+  const { openSettings } = useTheme();
   const me = players.find((p) => p.player_id === myPlayerId);
   const opponent = players.find((p) => p.player_id !== myPlayerId);
 
@@ -383,34 +386,46 @@ export function PkBattleArena({
 
           {/* Bottom Control Row */}
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-5">
-            {!confirmSurrender ? (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setConfirmSurrender(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-500 hover:bg-stone-50 hover:text-rose-600 cursor-pointer"
+                onClick={openSettings}
+                aria-label="Mở cài đặt (Settings)"
+                title="Cài đặt giao diện"
+                className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white p-2 text-stone-500 hover:bg-stone-50 hover:text-stone-900 cursor-pointer"
               >
-                <Flag className="h-3.5 w-3.5" />
-                <span>Thoát / Đầu hàng</span>
+                <Settings className="h-4 w-4" />
               </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-rose-700">Xác nhận nhận thua?</span>
+
+              {!confirmSurrender ? (
                 <button
                   type="button"
-                  onClick={onForfeitMatch}
-                  className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+                  onClick={() => setConfirmSurrender(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-500 hover:bg-stone-50 hover:text-rose-600 cursor-pointer"
                 >
-                  Đầu hàng
+                  <Flag className="h-3.5 w-3.5" />
+                  <span>Thoát / Đầu hàng</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmSurrender(false)}
-                  className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 cursor-pointer"
-                >
-                  Hủy
-                </button>
-              </div>
-            )}
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-rose-700">Xác nhận nhận thua?</span>
+                  <button
+                    type="button"
+                    onClick={onForfeitMatch}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+                  >
+                    Đầu hàng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmSurrender(false)}
+                    className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </div>
+              )}
+            </div>
 
             {!myAnswerRow && !isRevealed ? (
               <button

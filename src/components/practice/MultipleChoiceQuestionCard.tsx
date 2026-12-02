@@ -151,16 +151,16 @@ export function MultipleChoiceQuestionCard({
           if (isChecked && effectiveCorrectChoiceId !== null) {
             if (isRightAnswer) {
               cardClass +=
-                'border-emerald-500 bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-500';
+                'border-emerald-500 bg-emerald-50/90 text-emerald-950 dark:text-emerald-50 ring-1 ring-emerald-500';
             } else if (isSelected && !isRightAnswer) {
               cardClass +=
-                'border-rose-400 bg-rose-50/90 text-rose-950 ring-1 ring-rose-400';
+                'border-rose-400 bg-rose-50/90 text-rose-950 dark:text-rose-50 ring-1 ring-rose-400';
             } else {
               cardClass += 'border-stone-200 bg-stone-50/70 text-stone-400 opacity-75';
             }
           } else if (isSelected) {
             cardClass +=
-              'border-indigo-600 bg-indigo-50/80 text-indigo-950 ring-2 ring-indigo-600/20 shadow-xs cursor-pointer';
+              'border-indigo-600 bg-indigo-50/80 text-indigo-950 dark:text-indigo-50 ring-2 ring-indigo-600/20 shadow-xs cursor-pointer';
           } else if (isChecked) {
             cardClass += 'border-stone-200 bg-stone-50/70 text-stone-500';
           } else {

@@ -10,8 +10,10 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
+  Settings,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import {
   getGrammarForLesson,
   getLessonById,
@@ -37,6 +39,7 @@ import { StudySidePanel, type StudySideTab } from '../components/practice/StudyS
 
 export function LessonPracticePage() {
   const { lessonId } = useParams<{ lessonId: string }>();
+  const { openSettings } = useTheme();
   const lesson = lessonId ? getLessonById(lessonId) : undefined;
 
   const [questions, setQuestions] = useState<GrammarQuestion[]>(() =>
@@ -311,6 +314,16 @@ export function LessonPracticePage() {
             >
               <NotebookPen className="h-4 w-4" />
               <span>Ghi chú</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openSettings}
+              aria-label="Mở cài đặt (Settings)"
+              title="Cài đặt giao diện"
+              className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white p-2 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 cursor-pointer"
+            >
+              <Settings className="h-4 w-4" />
             </button>
           </div>
         </div>

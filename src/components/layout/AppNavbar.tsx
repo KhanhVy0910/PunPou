@@ -1,12 +1,24 @@
 import { useState } from 'react';
-import { BookOpen, Compass, GraduationCap, LogIn, LogOut, Swords, UserCheck, X } from 'lucide-react';
+import {
+  BookOpen,
+  Compass,
+  GraduationCap,
+  LogIn,
+  LogOut,
+  Settings,
+  Swords,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { signOutAccount, useAuthSession } from '../../services/authService';
 import { AccountAuthCard } from '../auth/AccountAuthCard';
 
 export function AppNavbar() {
   const { user, isSignedInAccount } = useAuthSession();
+  const { openSettings } = useTheme();
   const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   const shortName = user?.email ? user.email.split('@')[0] : '';
@@ -107,6 +119,16 @@ export function AppNavbar() {
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={openSettings}
+              aria-label="Mở cài đặt (Settings)"
+              title="Cài đặt giao diện & tùy chọn"
+              className="inline-flex items-center justify-center rounded-lg border border-stone-200 bg-white p-1.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 cursor-pointer sm:p-2"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>

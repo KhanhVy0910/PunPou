@@ -7,11 +7,13 @@ import {
   Copy,
   Link2,
   Loader2,
+  Settings,
   SlidersHorizontal,
   Swords,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import { PK_QUESTION_COUNT_OPTIONS } from '../../lib/pkQuestionSampler';
 import { formatPkError } from '../../services/pkService';
 import type { PkMatch, PkMatchPlayer } from '../../types/pk';
@@ -40,6 +42,7 @@ export function PkLobbyView({
   onCountdownFinished,
   onChangeQuestionCount,
 }: PkLobbyViewProps) {
+  const { openSettings } = useTheme();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [busyReady, setBusyReady] = useState(false);
@@ -204,13 +207,24 @@ export function PkLobbyView({
           <span>Rời phòng</span>
         </button>
 
-        <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700">
-          <Swords className="h-4 w-4" />
-          <span>
-            {match.mode === 'private' ? 'Phòng thi đấu riêng' : 'Trận đấu nhanh (Quick Match)'} ·{' '}
-            {match.question_count} câu
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700">
+            <Swords className="h-4 w-4" />
+            <span>
+              {match.mode === 'private' ? 'Phòng thi đấu riêng' : 'Trận đấu nhanh (Quick Match)'} ·{' '}
+              {match.question_count} câu
+            </span>
           </span>
-        </span>
+          <button
+            type="button"
+            onClick={openSettings}
+            aria-label="Mở cài đặt (Settings)"
+            title="Cài đặt giao diện"
+            className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white p-2 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 cursor-pointer"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Private Room Invite Code Panel */}

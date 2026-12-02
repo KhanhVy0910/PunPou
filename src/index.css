@@ -1,18 +1,276 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, -apple-system, sans-serif;
   --font-jp: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
 }
 
+/* ============================================================================
+ * Semantic Theme Tokens (Light / Dark) — Reusable across all components
+ * ============================================================================ */
+:root {
+  color-scheme: light;
+  --punpou-bg: #fafaf9;
+  --punpou-surface: #ffffff;
+  --punpou-surface-soft: #f5f5f4;
+  --punpou-surface-muted: #e7e5e4;
+  --punpou-border: #e7e5e4;
+  --punpou-border-strong: #d6d3d1;
+  --punpou-text: #1c1917;
+  --punpou-text-secondary: #57534e;
+  --punpou-text-muted: #78716c;
+  --punpou-accent: #4f46e5;
+  --punpou-accent-soft: #eef2ff;
+  --punpou-scrollbar-thumb: #d6d3d1;
+}
+
+html.dark {
+  color-scheme: dark;
+  --punpou-bg: #0d1117;
+  --punpou-surface: #151b24;
+  --punpou-surface-soft: #1c2430;
+  --punpou-surface-muted: #242e3e;
+  --punpou-border: #283244;
+  --punpou-border-strong: #3a475e;
+  --punpou-text: #f1f5f9;
+  --punpou-text-secondary: #b8c4d4;
+  --punpou-text-muted: #8292a8;
+  --punpou-accent: #6366f1;
+  --punpou-accent-soft: rgba(99, 102, 241, 0.16);
+  --punpou-scrollbar-thumb: #334155;
+
+  /* Map Tailwind v4 CSS surface/border tokens for dark mode.
+   * Keep 900/950 shades DEEP so gradients like via-indigo-950 / from-emerald-900 stay dark! */
+  --color-white: #151b24;
+  --color-stone-50: #0d1117;
+  --color-stone-100: #1c2430;
+  --color-stone-200: #283244;
+  --color-stone-300: #3a475e;
+  --color-stone-400: #7f8fa6;
+  --color-stone-500: #9aa8bc;
+  --color-stone-600: #b8c4d4;
+  --color-stone-700: #d5deea;
+  --color-stone-800: #e8eef6;
+  --color-stone-900: #242f42;
+
+  --color-indigo-50: #1c2240;
+  --color-indigo-100: #242d56;
+  --color-indigo-200: #36437d;
+  --color-indigo-300: #4c5da6;
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #5b5cf0;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+
+  --color-emerald-50: #112620;
+  --color-emerald-100: #15352b;
+  --color-emerald-200: #1f4f3f;
+  --color-emerald-300: #2c6d56;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+
+  --color-amber-50: #261e12;
+  --color-amber-100: #362916;
+  --color-amber-200: #4f3b1e;
+  --color-amber-300: #805c22;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #f59e0b;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+
+  --color-rose-50: #2a151b;
+  --color-rose-100: #3b1c24;
+  --color-rose-200: #592633;
+  --color-rose-300: #7d3345;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--punpou-bg);
+    color: var(--punpou-text);
+  }
+
+  body {
+    background-color: var(--punpou-bg);
+    color: var(--punpou-text);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   .font-jp {
     font-family: var(--font-jp);
     font-feature-settings: "palt" 1;
   }
+
+  header,
+  main,
+  aside,
+  section,
+  article,
+  input,
+  textarea,
+  select {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+}
+
+/* ============================================================================
+ * Dark Mode Text Contrast & Alpha Utilities
+ * (Separates light text colors from dark 900/950 gradient/banner backgrounds)
+ * ============================================================================ */
+html.dark .text-white {
+  color: #ffffff;
+}
+
+html.dark .text-stone-900,
+html.dark .text-stone-950 {
+  color: #f1f5f9;
+}
+html.dark .text-stone-800 {
+  color: #e2e8f0;
+}
+html.dark .text-stone-700 {
+  color: #cbd5e1;
+}
+
+/* Light text classes used inside dark hero/countdown/result banners */
+html.dark .text-indigo-100 {
+  color: #e0e7ff;
+}
+html.dark .text-indigo-100\/85 {
+  color: rgba(224, 231, 255, 0.9);
+}
+html.dark .text-indigo-200 {
+  color: #c7d2fe;
+}
+html.dark .text-indigo-900,
+html.dark .text-indigo-950 {
+  color: #e0e7ff;
+}
+html.dark .text-emerald-900,
+html.dark .text-emerald-950 {
+  color: #d1fae5;
+}
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #fef3c7;
+}
+html.dark .text-rose-900,
+html.dark .text-rose-950 {
+  color: #ffe4e6;
+}
+
+/* Keep solid dark button legible on dark surfaces */
+html.dark .bg-stone-900 {
+  background-color: #242f42;
+  border-color: #3a475e;
+}
+html.dark .bg-stone-900:hover,
+html.dark .hover\:bg-stone-800:hover {
+  background-color: #303f58;
+}
+
+/* Alpha-opacity surface & border overrides in dark mode */
+html.dark .bg-white\/95 {
+  background-color: rgba(21, 27, 36, 0.94);
+}
+html.dark .bg-white\/90 {
+  background-color: rgba(21, 27, 36, 0.9);
+}
+html.dark .bg-white\/80 {
+  background-color: rgba(28, 36, 48, 0.86);
+}
+html.dark .bg-white\/70 {
+  background-color: rgba(28, 36, 48, 0.72);
+}
+html.dark .bg-stone-50\/80 {
+  background-color: rgba(16, 21, 29, 0.84);
+}
+html.dark .bg-stone-50\/70 {
+  background-color: rgba(24, 31, 42, 0.78);
+}
+html.dark .bg-stone-50\/60 {
+  background-color: rgba(24, 31, 42, 0.68);
+}
+html.dark .bg-stone-50\/50 {
+  background-color: rgba(24, 31, 42, 0.56);
+}
+html.dark .bg-stone-100\/70 {
+  background-color: rgba(28, 36, 48, 0.75);
+}
+html.dark .bg-stone-200\/60,
+html.dark .bg-stone-200\/70 {
+  background-color: rgba(40, 50, 68, 0.72);
+}
+
+html.dark .bg-indigo-50\/80,
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-50\/60,
+html.dark .bg-indigo-50\/40,
+html.dark .bg-indigo-50\/30 {
+  background-color: rgba(99, 102, 241, 0.14);
+}
+html.dark .bg-indigo-100\/80 {
+  background-color: rgba(99, 102, 241, 0.24);
+}
+html.dark .bg-emerald-50\/90,
+html.dark .bg-emerald-50\/70 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .bg-amber-200\/70 {
+  background-color: rgba(245, 158, 11, 0.26);
+}
+html.dark .bg-rose-50\/90 {
+  background-color: rgba(244, 63, 94, 0.18);
+}
+
+html.dark .border-stone-200\/80,
+html.dark .border-stone-200\/90 {
+  border-color: rgba(46, 58, 79, 0.85);
+}
+html.dark .border-indigo-200\/80 {
+  border-color: rgba(99, 102, 241, 0.35);
+}
+html.dark .border-amber-200\/80 {
+  border-color: rgba(245, 158, 11, 0.32);
+}
+html.dark .ring-indigo-200\/70 {
+  --tw-ring-color: rgba(99, 102, 241, 0.38);
+}
+html.dark .ring-amber-200\/80 {
+  --tw-ring-color: rgba(245, 158, 11, 0.38);
+}
+
+html.dark select option {
+  background-color: #151b24;
+  color: #f1f5f9;
+}
+
+html.dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: var(--punpou-scrollbar-thumb);
+  border-radius: 9999px;
 }
